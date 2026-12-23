@@ -55,17 +55,21 @@ function render(){
       <a class="btn" href="${i.url}">下载</a>
     </div>`).join("");
 }
-fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`)
-  .then(r => r.json())
-  .then(releases => {
-    items = releases.flatMap(r => (r.assets||[]).map(a => ({
-      name: a.name, size: a.size, url: a.browser_download_url,
-      tag: r.tag_name, count: a.download_count,
-      date: new Date(a.updated_at).toLocaleDateString("zh-CN")
-    })));
-    render();
-  })
-  .catch(() => { document.getElementById("list").innerHTML = '<div class="empty">加载失败，请刷新重试。</div>'; });
+function load(){
+  fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`)
+    .then(r => { if(r.status===404) return []; if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(releases => {
+      if(!Array.isArray(releases)) releases = [];
+      items = releases.flatMap(r => (r.assets||[]).map(a => ({
+        name: a.name, size: a.size, url: a.browser_download_url,
+        tag: r.tag_name, count: a.download_count,
+        date: new Date(a.updated_at).toLocaleDateString("zh-CN")
+      })));
+      render();
+    })
+    .catch(() => { document.getElementById("list").innerHTML = '<div class="empty">列表加载失败（网络问题）。<br><a class="btn" style="display:inline-block;margin-top:14px" href="https://github.com/' + REPO + '/releases">去下载页</a></div>'; });
+}
+load();
 document.getElementById("q").addEventListener("input", render);
 </script>
 </body>

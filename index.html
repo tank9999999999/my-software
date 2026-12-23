@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的软件收藏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f1115; color: #e6e8ee; min-height: 100vh; }
+  header { padding: 48px 20px 24px; text-align: center; }
+  header h1 { font-size: 32px; margin-bottom: 8px; }
+  header p { color: #9aa3b2; font-size: 15px; }
+  .search { max-width: 560px; margin: 24px auto 8px; padding: 0 20px; }
+  .search input { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid #2a2f3a; background: #171a21; color: #e6e8ee; font-size: 15px; outline: none; }
+  .search input:focus { border-color: #4f7cff; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
+  .card { display: flex; align-items: center; gap: 16px; background: #171a21; border: 1px solid #232833; border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+  .icon { font-size: 34px; flex: none; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 17px; font-weight: 600; word-break: break-all; }
+  .meta { color: #9aa3b2; font-size: 13px; margin-top: 5px; }
+  .btn { flex: none; background: #4f7cff; color: #fff; text-decoration: none; padding: 10px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+  .btn:hover { background: #3d68e0; }
+  .empty, .loading { text-align: center; color: #9aa3b2; padding: 56px 20px; font-size: 15px; line-height: 1.8; }
+  footer { text-align: center; color: #5c6472; font-size: 13px; padding: 0 20px 36px; }
+  @media (max-width: 560px) { .card { flex-wrap: wrap; } .btn { width: 100%; text-align: center; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 我的软件收藏</h1>
+  <p>点软件右边的下载按钮即可下载</p>
+  <div class="search"><input id="q" type="search" placeholder="搜索软件…"></div>
+</header>
+<main id="list"><div class="loading">正在加载软件列表…</div></main>
+<footer>文件托管于 GitHub Releases</footer>
+<script>
+const REPO = "tank9999999999/my-software";
+let items = [];
+function fmtSize(b){ if(b<1024) return b+" B"; if(b<1048576) return (b/1024).toFixed(1)+" KB"; if(b<1073741824) return (b/1048576).toFixed(1)+" MB"; return (b/1073741824).toFixed(2)+" GB"; }
+function icon(name){ const n=name.toLowerCase(); if(n.endsWith(".apk")) return "📱"; if(/\.(zip|7z|rar|tar|gz)$/.test(n)) return "🗜️"; if(/\.(exe|msi)$/.test(n)) return "🪟"; if(/\.(dmg|pkg)$/.test(n)) return "🍎"; if(/\.(mp4|mkv|mov)$/.test(n)) return "🎬"; if(/\.(mp3|flac|wav)$/.test(n)) return "🎵"; if(/\.(pdf|doc|docx|txt)$/.test(n)) return "📄"; return "💾"; }
+function render(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = items.filter(i => i.name.toLowerCase().includes(q));
+  const el = document.getElementById("list");
+  if(!items.length){ el.innerHTML = '<div class="empty">还没有软件。<br>在仓库 Releases 里发布带附件的版本后，这里会自动出现。</div>'; return; }
+  if(!list.length){ el.innerHTML = '<div class="empty">没搜到这个软件。</div>'; return; }
+  el.innerHTML = list.map(i => `
+    <div class="card">
+      <div class="icon">${icon(i.name)}</div>
+      <div class="info">
+        <div class="name">${i.name}</div>
+        <div class="meta">${i.tag} · ${fmtSize(i.size)} · 更新于 ${i.date} · 已下载 ${i.count} 次</div>
+      </div>
+      <a class="btn" href="${i.url}">下载</a>
+    </div>`).join("");
+}
+fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`)
+  .then(r => r.json())
+  .then(releases => {
+    items = releases.flatMap(r => (r.assets||[]).map(a => ({
+      name: a.name, size: a.size, url: a.browser_download_url,
+      tag: r.tag_name, count: a.download_count,
+      date: new Date(a.updated_at).toLocaleDateString("zh-CN")
+    })));
+    render();
+  })
+  .catch(() => { document.getElementById("list").innerHTML = '<div class="empty">加载失败，请刷新重试。</div>'; });
+document.getElementById("q").addEventListener("input", render);
+</script>
+</body>
+</html>

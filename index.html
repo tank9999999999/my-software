@@ -55,11 +55,15 @@ function render(){
       <a class="btn" href="${i.url}">下载</a>
     </div>`).join("");
 }
+// 软件清单写在这里（上传新软件后由 Muse 更新）；页面也会尝试自动读取 Releases，读不到就用这份清单
+const ITEMS = [];
+items = ITEMS;
+render();
 function load(){
   fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`)
-    .then(r => { if(r.status===404) return []; if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(releases => {
-      if(!Array.isArray(releases)) releases = [];
+      if(!Array.isArray(releases) || !releases.length) return;
       items = releases.flatMap(r => (r.assets||[]).map(a => ({
         name: a.name, size: a.size, url: a.browser_download_url,
         tag: r.tag_name, count: a.download_count,
@@ -67,7 +71,7 @@ function load(){
       })));
       render();
     })
-    .catch(() => { document.getElementById("list").innerHTML = '<div class="empty">列表加载失败（网络问题）。<br><a class="btn" style="display:inline-block;margin-top:14px" href="https://github.com/' + REPO + '/releases">去下载页</a></div>'; });
+    .catch(() => {});
 }
 load();
 document.getElementById("q").addEventListener("input", render);
